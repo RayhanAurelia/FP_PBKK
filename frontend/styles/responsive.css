@@ -1,0 +1,51 @@
+/* ============================================================================
+   RESPONSIVE STYLES FOR ALL PAGES
+   ============================================================================ */
+
+/* Base responsive utilities */
+@media (max-width: 768px) {
+  /* Hide on mobile */
+  .hide-mobile {
+    display: none !important;
+  }
+
+  /* Show only on mobile */
+  .show-mobile {
+    display: block !important;
+  }
+
+  /* Stack flex items vertically on mobile */
+  .flex-mobile-col {
+    flex-direction: column !important;
+  }
+
+  /* Full width on mobile */
+  .full-width-mobile {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Reduce padding on mobile */
+  .pad-mobile-sm {
+    padding: 1rem !important;
+  }
+
+  /* Center text on mobile */
+  .text-center-mobile {
+    text-align: center !important;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  /* Hide on tablet */
+  .hide-tablet {
+    display: none !important;
+  }
+}
+
+@media (min-width: 1025px) {
+  /* Hide on desktop */
+  .hide-desktop {
+    display: none !important;
+  }
+}

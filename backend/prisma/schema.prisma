@@ -1,0 +1,410 @@
+// ============================================================================
+// PRISMA SCHEMA - RecipeHub Database
+// ============================================================================
+// File ini mendefinisikan struktur database untuk aplikasi RecipeHub
+// Menggunakan SQLite sebagai database untuk kemudahan development
+// ============================================================================
+
+// ============================================================================
+// PRISMA SCHEMA - RecipeHub Database
+// ============================================================================
+// File ini mendefinisikan struktur database untuk aplikasi RecipeHub
+// Menggunakan SQLite sebagai database untuk kemudahan development
+// ============================================================================
+
+// ============================================================================
+// PRISMA SCHEMA - RecipeHub Database
+// ============================================================================
+// File ini mendefinisikan struktur database untuk aplikasi RecipeHub
+// Menggunakan SQLite sebagai database untuk kemudahan development
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUM TYPES
+// ============================================================================
+
+// Role pengguna dalam sistem
+// - USER: Pengguna biasa yang dapat membuat dan mengelola resep
+// - ADMIN: Administrator dengan akses penuh ke sistem
+enum Role {
+  USER
+  ADMIN
+}
+
+// Kategori resep untuk memudahkan filtering
+enum Category {
+  BREAKFAST // Sarapan
+  LUNCH // Makan siang
+  DINNER // Makan malam
+  DESSERT // Makanan penutup
+  SNACK // Cemilan
+  BEVERAGE // Minuman
+}
+
+// Tingkat kesulitan resep
+enum Difficulty {
+  EASY // Mudah - untuk pemula
+  MEDIUM // Sedang - membutuhkan beberapa skill
+  HARD // Sulit - untuk yang berpengalaman
+}
+
+// Kategori produk bumbu makanan
+enum ProductCategory {
+  SPICES // Rempah-rempah (merica, pala, kayu manis, dll)
+  HERBS // Herbal (daun salam, serai, jahe, dll)
+  SAUCES // Saus dan kecap
+  OILS // Minyak dan lemak
+  SEASONINGS // Bumbu penyedap
+  FLOUR // Tepung-tepungan
+  DRIED_GOODS // Bahan kering
+  PASTE // Pasta bumbu
+  OTHER // Lainnya
+}
+
+// Status pesanan
+enum OrderStatus {
+  PENDING // Menunggu konfirmasi
+  PROCESSING // Sedang diproses
+  SHIPPED // Sudah dikirim
+  DELIVERED // Sudah diterima
+  CANCELLED // Dibatalkan
+}
+
+// ============================================================================
+// USER MODEL
+// ============================================================================
+// Model untuk menyimpan data pengguna aplikasi
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique // Email harus unik untuk login
+  username     String   @unique // Username harus unik untuk login
+  password     String // Password yang sudah di-hash dengan bcrypt
+  avatar       String? // URL foto profil (optional)
+  gender       String? // Jenis kelamin (optional)
+  country      String? // Negara (optional)
+  language     String? // Bahasa preferensi (optional)
+  timezone     String? // Timezone (optional)
+  role         Role     @default(USER) // Default role adalah USER
+  isVerified   Boolean  @default(false) // Status verifikasi email
+  refreshToken String? // Token untuk refresh JWT
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // RELASI
+  // Satu user bisa punya banyak resep
+  recipes   Recipe[]
+  // Satu user bisa punya banyak review
+  reviews   Review[]
+  // Satu user bisa punya banyak resep favorit
+  favorites Favorite[]
+  likes     Like[]
+  // E-commerce relations
+  products  Product[] // Produk yang dijual user (sebagai seller)
+  cart      Cart? // Shopping cart user
+  orders    Order[] // Pesanan yang dibuat user (sebagai customer)
+  soldOrders OrderItem[] @relation("SellerOrders") // Pesanan untuk produk user (sebagai seller)
+
+  @@map("users") // Nama tabel di database
+}
+
+// ============================================================================
+// RECIPE MODEL
+// ============================================================================
+// Model utama untuk menyimpan data resep masakan
+model Recipe {
+  id          String     @id @default(uuid())
+  title       String // Judul resep (contoh: "Nasi Goreng Spesial")
+  description String // Deskripsi singkat resep
+  category    Category // Kategori resep (BREAKFAST, LUNCH, dll)
+  difficulty  Difficulty // Tingkat kesulitan (EASY, MEDIUM, HARD)
+  cookingTime Int // Waktu memasak dalam menit
+  servings    Int // Jumlah porsi yang dihasilkan
+  viewCount   Int        @default(0) // Jumlah view, diincrement setiap kali dibuka
+  authorId    String // Foreign key ke User
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // RELASI
+  // Recipe dimiliki oleh satu User
+  author       User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  // Recipe punya banyak ingredients
+  ingredients  Ingredient[]
+  // Recipe punya banyak step instructions
+  instructions Instruction[]
+  // Recipe bisa punya banyak foto
+  images       RecipeImage[]
+  // Recipe bisa punya banyak review dari user
+  reviews      Review[]
+  // Recipe bisa di-favorite oleh banyak user
+  favorites    Favorite[]
+  likes        Like[]
+
+  @@map("recipes")
+}
+
+// ============================================================================
+// INGREDIENT MODEL
+// ============================================================================
+// Model untuk menyimpan bahan-bahan yang dibutuhkan dalam resep
+model Ingredient {
+  id       String @id @default(uuid())
+  recipeId String // Foreign key ke Recipe
+  name     String // Nama bahan dengan quantity dan unit (contoh: "3 siung bawang putih", "2 sdm kecap manis")
+
+  // RELASI
+  // Ingredient milik satu Recipe
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@map("ingredients")
+}
+
+// ============================================================================
+// INSTRUCTION MODEL
+// ============================================================================
+// Model untuk menyimpan langkah-langkah memasak
+model Instruction {
+  id          String @id @default(uuid())
+  recipeId    String // Foreign key ke Recipe
+  stepNumber  Int // Nomor urut langkah (1, 2, 3, dst)
+  description String // Deskripsi langkah (contoh: "Panaskan minyak dalam wajan")
+
+  // RELASI
+  // Instruction milik satu Recipe
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@map("instructions")
+}
+
+// ============================================================================
+// RECIPE IMAGE MODEL
+// ============================================================================
+// Model untuk menyimpan URL foto-foto resep
+// Satu resep bisa punya banyak foto (max 5)
+model RecipeImage {
+  id        String   @id @default(uuid())
+  recipeId  String // Foreign key ke Recipe
+  imageUrl  String // Path file gambar (contoh: "uploads/recipes/uuid-filename.jpg")
+  createdAt DateTime @default(now())
+
+  // RELASI
+  // RecipeImage milik satu Recipe
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@map("recipe_images")
+}
+
+// ============================================================================
+// REVIEW MODEL
+// ============================================================================
+// Model untuk menyimpan rating dan review dari user
+model Review {
+  id        String   @id @default(uuid())
+  recipeId  String // Foreign key ke Recipe
+  userId    String // Foreign key ke User
+  rating    Int // Rating 1-5 stars
+  comment   String? // Komentar review (optional)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // RELASI
+  // Review untuk satu Recipe
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  // Review dibuat oleh satu User
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("reviews")
+}
+
+// ============================================================================
+// FAVORITE MODEL
+// ============================================================================
+// Model untuk menyimpan resep favorit user (bookmark)
+model Favorite {
+  id        String   @id @default(uuid())
+  userId    String // Foreign key ke User
+  recipeId  String // Foreign key ke Recipe
+  createdAt DateTime @default(now())
+
+  // RELASI
+  // Favorite milik satu User
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Favorite untuk satu Recipe
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  // CONSTRAINT
+  // Satu user tidak bisa favorite resep yang sama lebih dari sekali
+  @@unique([userId, recipeId])
+  @@map("favorites")
+}
+
+// ============================================================================
+// LIKE MODEL
+// ============================================================================
+// Menyimpan likes (heart) per user per recipe. Satu user hanya boleh like satu kali per resep.
+model Like {
+  id        String   @id @default(uuid())
+  userId    String
+  recipeId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, recipeId])
+  @@map("likes")
+}
+
+// ============================================================================
+// E-COMMERCE MODELS
+// ============================================================================
+
+// ============================================================================
+// PRODUCT MODEL
+// ============================================================================
+// Model untuk menyimpan produk bumbu makanan yang dijual
+model Product {
+  id          String          @id @default(uuid())
+  name        String // Nama produk
+  description String // Deskripsi produk
+  price       Float // Harga produk
+  category    ProductCategory // Kategori produk
+  stock       Int             @default(0) // Jumlah stok
+  sku         String          @unique // Stock Keeping Unit (auto-generated)
+  sellerId    String // Foreign key ke User (seller)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  // RELASI
+  seller     User          @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  images     ProductImage[] // Produk bisa punya banyak gambar
+  cartItems  CartItem[] // Produk bisa ada di banyak cart
+  orderItems OrderItem[] // Produk bisa ada di banyak order
+
+  @@map("products")
+}
+
+// ============================================================================
+// PRODUCT IMAGE MODEL
+// ============================================================================
+// Model untuk menyimpan gambar produk (multiple images per product)
+model ProductImage {
+  id        String   @id @default(uuid())
+  productId String // Foreign key ke Product
+  imageUrl  String // Path file gambar
+  isPrimary Boolean  @default(false) // Gambar utama
+  createdAt DateTime @default(now())
+
+  // RELASI
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_images")
+}
+
+// ============================================================================
+// CART MODEL
+// ============================================================================
+// Model untuk shopping cart user
+model Cart {
+  id        String   @id @default(uuid())
+  userId    String   @unique // Foreign key ke User (one-to-one)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // RELASI
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[] // Cart punya banyak items
+
+  @@map("carts")
+}
+
+// ============================================================================
+// CART ITEM MODEL
+// ============================================================================
+// Model untuk item dalam cart
+model CartItem {
+  id        String   @id @default(uuid())
+  cartId    String // Foreign key ke Cart
+  productId String // Foreign key ke Product
+  quantity  Int      @default(1) // Jumlah item
+  createdAt DateTime @default(now())
+
+  // RELASI
+  cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  // CONSTRAINT
+  // Satu produk hanya bisa ada sekali per cart (quantity di-update)
+  @@unique([cartId, productId])
+  @@map("cart_items")
+}
+
+// ============================================================================
+// ORDER MODEL
+// ============================================================================
+// Model untuk pesanan customer
+model Order {
+  id          String      @id @default(uuid())
+  userId      String // Foreign key ke User (customer)
+  orderNumber String      @unique // Nomor pesanan (auto-generated)
+  status      OrderStatus @default(PENDING) // Status pesanan
+  totalAmount Float // Total harga pesanan
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // RELASI
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items           OrderItem[] // Order punya banyak items
+  shippingAddress ShippingAddress? // Order punya satu alamat pengiriman
+
+  @@map("orders")
+}
+
+// ============================================================================
+// ORDER ITEM MODEL
+// ============================================================================
+// Model untuk item dalam order
+model OrderItem {
+  id              String   @id @default(uuid())
+  orderId         String // Foreign key ke Order
+  productId       String // Foreign key ke Product
+  sellerId        String // Foreign key ke User (seller)
+  quantity        Int // Jumlah item
+  priceAtPurchase Float // Harga saat pembelian (snapshot)
+  createdAt       DateTime @default(now())
+
+  // RELASI
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  seller  User    @relation("SellerOrders", fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@map("order_items")
+}
+
+// ============================================================================
+// SHIPPING ADDRESS MODEL
+// ============================================================================
+// Model untuk alamat pengiriman
+model ShippingAddress {
+  id         String @id @default(uuid())
+  orderId    String @unique // Foreign key ke Order (one-to-one)
+  fullName   String // Nama lengkap penerima
+  phone      String // Nomor telepon
+  address    String // Alamat lengkap
+  city       String // Kota
+  postalCode String // Kode pos
+  country    String @default("Indonesia") // Negara
+
+  // RELASI
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("shipping_addresses")
+}

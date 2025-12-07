@@ -1,0 +1,21 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": "..",
+  "testEnvironment": "node",
+  "testRegex": ".e2e-spec.ts$",
+  "transform": {
+    "^.+\\.(t|j)s$": "ts-jest"
+  },
+  "setupFiles": ["<rootDir>/test/setup-test-env.ts"],
+  "collectCoverageFrom": [
+    "src/**/*.service.ts",
+    "src/**/*.controller.ts",
+    "src/**/*.guard.ts",
+    "src/**/*.strategy.ts",
+    "!src/**/*.spec.ts",
+    "!src/main.ts"
+  ],
+  "coverageDirectory": "coverage-e2e",
+  "testPathIgnorePatterns": ["/node_modules/"],
+  "maxWorkers": 1
+}

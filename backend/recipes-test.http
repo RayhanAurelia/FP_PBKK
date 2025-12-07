@@ -1,0 +1,345 @@
+# ============================================================================
+# RECIPE ENDPOINTS TESTING
+# ============================================================================
+# File untuk test recipe endpoints menggunakan REST Client
+# Install extension: REST Client by Huachao Mao
+# ============================================================================
+
+@baseUrl = http://localhost:3000
+@contentType = application/json
+
+### ============================================================================
+### STEP 0: Login untuk mendapatkan token
+### ============================================================================
+
+POST {{baseUrl}}/auth/login HTTP/1.1
+Content-Type: {{contentType}}
+
+{
+  "email": "john@example.com",
+  "password": "password123"
+}
+
+### Setelah login, copy accessToken dan paste ke variable @token dibawah
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+### ============================================================================
+### 1. GET ALL RECIPES (Public - No Auth Required)
+### ============================================================================
+# GET /recipes
+# Response: { data: Recipe[], meta: { total, page, limit, totalPages } }
+
+GET {{baseUrl}}/recipes HTTP/1.1
+
+### ============================================================================
+### 2. GET ALL RECIPES WITH PAGINATION
+### ============================================================================
+# Pagination dengan page dan limit
+
+GET {{baseUrl}}/recipes?page=1&limit=5 HTTP/1.1
+
+### ============================================================================
+### 3. GET RECIPES WITH FILTER - Category
+### ============================================================================
+# Filter by category: BREAKFAST, LUNCH, DINNER, DESSERT, SNACK, BEVERAGE
+
+GET {{baseUrl}}/recipes?category=DINNER HTTP/1.1
+
+### ============================================================================
+### 4. GET RECIPES WITH FILTER - Difficulty
+### ============================================================================
+# Filter by difficulty: EASY, MEDIUM, HARD
+
+GET {{baseUrl}}/recipes?difficulty=EASY HTTP/1.1
+
+### ============================================================================
+### 5. GET RECIPES WITH SEARCH
+### ============================================================================
+# Search in title and description (case-sensitive di SQLite)
+
+GET {{baseUrl}}/recipes?search=Nasi HTTP/1.1
+
+### ============================================================================
+### 6. GET RECIPES WITH MULTIPLE FILTERS
+### ============================================================================
+# Combine pagination, filter, search, and sort
+
+GET {{baseUrl}}/recipes?page=1&limit=10&category=DESSERT&difficulty=MEDIUM&search=Chocolate&sortBy=createdAt&sortOrder=desc HTTP/1.1
+
+### ============================================================================
+### 7. GET RECIPES BY AUTHOR
+### ============================================================================
+# Filter recipes by specific author
+# Ganti authorId dengan ID user dari database
+
+GET {{baseUrl}}/recipes?authorId=62262c87-509f-46c4-952b-58417d7f1675 HTTP/1.1
+
+### ============================================================================
+### 8. GET SINGLE RECIPE BY ID (Public - No Auth Required)
+### ============================================================================
+# GET /recipes/:id
+# Replace {id} dengan ID recipe dari database
+# Tip: Jalankan GET /recipes dulu untuk mendapatkan ID
+
+@recipeId = 550e8400-e29b-41d4-a716-446655440000
+
+GET {{baseUrl}}/recipes/{{recipeId}} HTTP/1.1
+
+### ============================================================================
+### 9. CREATE NEW RECIPE (Protected - Requires Auth)
+### ============================================================================
+# POST /recipes
+# Headers: Authorization: Bearer <token>
+# Body: CreateRecipeDto
+
+POST {{baseUrl}}/recipes HTTP/1.1
+Authorization: Bearer {{token}}
+Content-Type: {{contentType}}
+
+{
+  "title": "Spaghetti Carbonara",
+  "description": "Pasta Italia klasik dengan saus creamy yang lezat, dibuat dengan telur, keju parmesan, dan bacon.",
+  "category": "LUNCH",
+  "difficulty": "MEDIUM",
+  "cookingTime": 25,
+  "servings": 2,
+  "ingredients": [
+    {
+      "name": "Spaghetti",
+      "quantity": "200",
+      "unit": "gram"
+    },
+    {
+      "name": "Bacon",
+      "quantity": "100",
+      "unit": "gram"
+    },
+    {
+      "name": "Telur",
+      "quantity": "2",
+      "unit": "butir"
+    },
+    {
+      "name": "Keju Parmesan",
+      "quantity": "50",
+      "unit": "gram"
+    },
+    {
+      "name": "Bawang putih",
+      "quantity": "2",
+      "unit": "siung"
+    },
+    {
+      "name": "Lada hitam",
+      "quantity": "1",
+      "unit": "sdt"
+    }
+  ],
+  "instructions": [
+    {
+      "stepNumber": 1,
+      "description": "Rebus spaghetti dalam air mendidih dengan sedikit garam hingga al dente"
+    },
+    {
+      "stepNumber": 2,
+      "description": "Potong bacon dan tumis hingga crispy"
+    },
+    {
+      "stepNumber": 3,
+      "description": "Kocok telur dengan keju parmesan dalam bowl"
+    },
+    {
+      "stepNumber": 4,
+      "description": "Campurkan spaghetti dengan bacon, matikan api"
+    },
+    {
+      "stepNumber": 5,
+      "description": "Tuang campuran telur dan keju, aduk cepat agar creamy"
+    },
+    {
+      "stepNumber": 6,
+      "description": "Tambahkan lada hitam, sajikan segera"
+    }
+  ]
+}
+
+### ============================================================================
+### 10. CREATE ANOTHER RECIPE - Smoothie
+### ============================================================================
+
+POST {{baseUrl}}/recipes HTTP/1.1
+Authorization: Bearer {{token}}
+Content-Type: {{contentType}}
+
+{
+  "title": "Green Detox Smoothie",
+  "description": "Smoothie sehat dengan sayuran hijau dan buah-buahan segar, perfect untuk detox dan boost energy.",
+  "category": "BREAKFAST",
+  "difficulty": "EASY",
+  "cookingTime": 5,
+  "servings": 1,
+  "ingredients": [
+    {
+      "name": "Bayam segar",
+      "quantity": "1",
+      "unit": "cup"
+    },
+    {
+      "name": "Pisang",
+      "quantity": "1",
+      "unit": "buah"
+    },
+    {
+      "name": "Apel hijau",
+      "quantity": "1",
+      "unit": "buah"
+    },
+    {
+      "name": "Yogurt plain",
+      "quantity": "1/2",
+      "unit": "cup"
+    },
+    {
+      "name": "Madu",
+      "quantity": "1",
+      "unit": "sdm"
+    },
+    {
+      "name": "Air",
+      "quantity": "1/2",
+      "unit": "cup"
+    }
+  ],
+  "instructions": [
+    {
+      "stepNumber": 1,
+      "description": "Masukkan semua bahan ke dalam blender"
+    },
+    {
+      "stepNumber": 2,
+      "description": "Blend hingga smooth dan creamy"
+    },
+    {
+      "stepNumber": 3,
+      "description": "Tuang ke gelas dan sajikan segera"
+    }
+  ]
+}
+
+### ============================================================================
+### 11. UPDATE RECIPE (Protected - Owner Only)
+### ============================================================================
+# PATCH /recipes/:id
+# Headers: Authorization: Bearer <token>
+# Body: UpdateRecipeDto (partial update)
+# Note: Hanya owner recipe yang bisa update
+
+### Update only title and cookingTime
+PATCH {{baseUrl}}/recipes/{{recipeId}} HTTP/1.1
+Authorization: Bearer {{token}}
+Content-Type: {{contentType}}
+
+{
+  "title": "Updated Recipe Title",
+  "cookingTime": 35
+}
+
+### ============================================================================
+### 12. UPDATE RECIPE WITH INGREDIENTS
+### ============================================================================
+# Update dengan nested ingredients (akan replace semua ingredients lama)
+
+PATCH {{baseUrl}}/recipes/{{recipeId}} HTTP/1.1
+Authorization: Bearer {{token}}
+Content-Type: {{contentType}}
+
+{
+  "title": "Spaghetti Carbonara - Updated Version",
+  "description": "Updated description with new tips",
+  "ingredients": [
+    {
+      "name": "Spaghetti premium",
+      "quantity": "250",
+      "unit": "gram"
+    },
+    {
+      "name": "Pancetta",
+      "quantity": "150",
+      "unit": "gram"
+    },
+    {
+      "name": "Telur organik",
+      "quantity": "3",
+      "unit": "butir"
+    }
+  ]
+}
+
+### ============================================================================
+### 13. DELETE RECIPE (Protected - Owner Only)
+### ============================================================================
+# DELETE /recipes/:id
+# Headers: Authorization: Bearer <token>
+# Note: Hanya owner recipe yang bisa delete
+# Cascade delete akan menghapus ingredients, instructions, reviews, favorites
+
+DELETE {{baseUrl}}/recipes/{{recipeId}} HTTP/1.1
+Authorization: Bearer {{token}}
+
+### ============================================================================
+### ERROR TESTING
+### ============================================================================
+
+### Test 1: Create recipe without authentication (should fail - 401)
+POST {{baseUrl}}/recipes HTTP/1.1
+Content-Type: {{contentType}}
+
+{
+  "title": "Test Recipe",
+  "description": "This should fail",
+  "category": "DINNER",
+  "difficulty": "EASY",
+  "cookingTime": 30,
+  "servings": 4,
+  "ingredients": [{"name": "Test", "quantity": "1", "unit": "cup"}],
+  "instructions": [{"stepNumber": 1, "description": "Test"}]
+}
+
+### Test 2: Create recipe with invalid data (should fail - 400)
+POST {{baseUrl}}/recipes HTTP/1.1
+Authorization: Bearer {{token}}
+Content-Type: {{contentType}}
+
+{
+  "title": "",
+  "description": "Invalid recipe",
+  "category": "INVALID_CATEGORY",
+  "difficulty": "EASY",
+  "cookingTime": -5,
+  "servings": 0
+}
+
+### Test 3: Get non-existent recipe (should fail - 404)
+GET {{baseUrl}}/recipes/00000000-0000-0000-0000-000000000000 HTTP/1.1
+
+### Test 4: Update recipe without ownership (should fail - 403)
+# Login dengan user lain, coba update recipe yang bukan miliknya
+
+### Test 5: Delete recipe without ownership (should fail - 403)
+# Login dengan user lain, coba delete recipe yang bukan miliknya
+
+### ============================================================================
+### ADVANCED QUERIES
+### ============================================================================
+
+### Get recipes sorted by view count (most viewed)
+GET {{baseUrl}}/recipes?sortBy=viewCount&sortOrder=desc HTTP/1.1
+
+### Get recipes sorted by cooking time (fastest first)
+GET {{baseUrl}}/recipes?sortBy=cookingTime&sortOrder=asc HTTP/1.1
+
+### Get easy breakfast recipes
+GET {{baseUrl}}/recipes?category=BREAKFAST&difficulty=EASY HTTP/1.1
+
+### Get recipes with pagination and all filters
+GET {{baseUrl}}/recipes?page=1&limit=20&category=DINNER&difficulty=MEDIUM&search=goreng&sortBy=createdAt&sortOrder=desc HTTP/1.1

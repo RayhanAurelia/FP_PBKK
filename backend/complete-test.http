@@ -1,0 +1,101 @@
+### ============================================================================
+### COMPLETE UPLOAD TEST - Using HTTP Client
+### ============================================================================
+### Test complete flow: Login -> Create Recipe -> Upload Image -> Verify
+### ============================================================================
+
+### Variables (update these after each step)
+@baseUrl = http://localhost:3000
+@token = YOUR_TOKEN_HERE
+@recipeId = YOUR_RECIPE_ID_HERE
+
+### ============================================================================
+### STEP 1: Login
+### ============================================================================
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "identifier": "rayhanaurelia585@gmail.com",
+  "password": "Nigger12345*"
+}
+
+### ============================================================================
+### STEP 2: Create Recipe
+### ============================================================================
+### Copy access_token from Step 1 response and paste it below
+POST {{baseUrl}}/recipes
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "Test Recipe with Upload",
+  "description": "Testing complete upload flow from HTTP client",
+  "category": "DINNER",
+  "difficulty": "EASY",
+  "cookingTime": 30,
+  "servings": 4,
+  "ingredients": [
+    {
+      "name": "Test Ingredient 1",
+      "quantity": "2",
+      "unit": "cups"
+    },
+    {
+      "name": "Test Ingredient 2", 
+      "quantity": "1",
+      "unit": "tbsp"
+    }
+  ],
+  "instructions": [
+    {
+      "stepNumber": 1,
+      "description": "Mix all ingredients together"
+    },
+    {
+      "stepNumber": 2,
+      "description": "Cook for 10 minutes"
+    }
+  ]
+}
+
+### ============================================================================
+### STEP 3: Upload Image to Recipe
+### ============================================================================
+### Copy recipe.id from Step 2 response and update @recipeId variable above
+### Then execute this request
+POST {{baseUrl}}/upload/recipes/{{recipeId}}/image
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="image"; filename="test.png"
+Content-Type: image/png
+
+< ./test.png
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+### ============================================================================
+### STEP 4: Get Recipe Detail (Verify Image)
+### ============================================================================
+GET {{baseUrl}}/recipes/{{recipeId}}
+
+### ============================================================================
+### STEP 5: Get Dashboard Recipes (Verify Image in List)
+### ============================================================================
+GET {{baseUrl}}/recipes?page=1&limit=10
+
+### ============================================================================
+### STEP 6: Get Recipe Images
+### ============================================================================
+GET {{baseUrl}}/upload/recipes/{{recipeId}}/images
+
+### ============================================================================
+### Alternative: Test with existing user Rayhan's recipes
+### ============================================================================
+
+### Get all recipes by Rayhan
+GET {{baseUrl}}/recipes?authorId=b9a033ed-b64b-43c4-845c-9da37e2979da
+
+### Get specific recipe (Recipe Test API)
+GET {{baseUrl}}/recipes/b96e0b8d-9ff9-4157-b0b4-a428b88154b2

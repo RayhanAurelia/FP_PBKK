@@ -1,0 +1,225 @@
+# ============================================================================
+# FILE UPLOAD TESTING
+# ============================================================================
+# Test file upload endpoints menggunakan curl atau Postman
+# ============================================================================
+
+## IMPORTANT NOTES:
+## - REST Client extension TIDAK support multipart/form-data dengan file upload
+## - Gunakan POSTMAN atau CURL untuk test upload endpoints
+## - File harus ada di komputer kamu
+
+# ============================================================================
+# STEP 1: Login untuk mendapatkan token
+# ============================================================================
+
+POST http://localhost:3000/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "john@example.com",
+  "password": "password123"
+}
+
+### Copy accessToken dari response
+@token = YOUR_TOKEN_HERE
+@recipeId = YOUR_RECIPE_ID_HERE
+
+# ============================================================================
+# TESTING DENGAN CURL
+# ============================================================================
+
+## 1. Upload recipe image
+## Replace:
+## - {token} dengan accessToken dari login
+## - {recipeId} dengan ID recipe yang valid
+## - /path/to/image.jpg dengan path file gambar di komputer kamu
+
+```bash
+curl -X POST http://localhost:3000/upload/recipes/{recipeId}/image \
+  -H "Authorization: Bearer {token}" \
+  -F "image=@/path/to/image.jpg"
+```
+
+## Example dengan ID dan token sebenarnya:
+```bash
+curl -X POST http://localhost:3000/upload/recipes/550e8400-e29b-41d4-a716-446655440000/image \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  -F "image=@C:/Users/YourName/Pictures/food.jpg"
+```
+
+## 2. Get all images untuk recipe
+```bash
+curl http://localhost:3000/upload/recipes/{recipeId}/images
+```
+
+## 3. Delete recipe image
+## Replace {imageId} dengan ID image dari response upload
+```bash
+curl -X DELETE http://localhost:3000/upload/images/{imageId} \
+  -H "Authorization: Bearer {token}"
+```
+
+# ============================================================================
+# TESTING DENGAN POSTMAN
+# ============================================================================
+
+## 1. UPLOAD RECIPE IMAGE
+## Method: POST
+## URL: http://localhost:3000/upload/recipes/{recipeId}/image
+## 
+## Headers:
+##   Authorization: Bearer {token}
+##
+## Body: (pilih "form-data")
+##   Key: image (ubah type ke "File")
+##   Value: Select File (pilih gambar dari komputer)
+##
+## Expected Response (201 Created):
+## {
+##   "id": "uuid",
+##   "imageUrl": "http://localhost:3000/uploads/recipes/1234567890-abc123.jpg",
+##   "filename": "1234567890-abc123.jpg",
+##   "uploadedAt": "2024-01-01T00:00:00.000Z",
+##   "recipe": {
+##     "id": "uuid",
+##     "title": "Recipe Title"
+##   }
+## }
+
+## 2. GET RECIPE IMAGES
+## Method: GET
+## URL: http://localhost:3000/upload/recipes/{recipeId}/images
+##
+## No authentication required
+##
+## Expected Response (200 OK):
+## [
+##   {
+##     "id": "uuid",
+##     "imageUrl": "http://localhost:3000/uploads/recipes/123.jpg",
+##     "filename": "123.jpg",
+##     "createdAt": "2024-01-01T00:00:00.000Z"
+##   }
+## ]
+
+## 3. DELETE RECIPE IMAGE
+## Method: DELETE
+## URL: http://localhost:3000/upload/images/{imageId}
+##
+## Headers:
+##   Authorization: Bearer {token}
+##
+## Expected Response (200 OK):
+## {
+##   "message": "Image deleted successfully",
+##   "deletedImage": {
+##     "id": "uuid",
+##     "filename": "123.jpg",
+##     "recipe": {
+##       "id": "uuid",
+##       "title": "Recipe Title"
+##     }
+##   }
+## }
+
+# ============================================================================
+# ERROR TESTING
+# ============================================================================
+
+## 1. Upload tanpa authentication (should fail - 401)
+```bash
+curl -X POST http://localhost:3000/upload/recipes/{recipeId}/image \
+  -F "image=@/path/to/image.jpg"
+```
+
+## 2. Upload file yang bukan image (should fail - 400)
+```bash
+curl -X POST http://localhost:3000/upload/recipes/{recipeId}/image \
+  -H "Authorization: Bearer {token}" \
+  -F "image=@/path/to/document.pdf"
+```
+
+## 3. Upload file terlalu besar > 5MB (should fail - 400)
+## Prepare file yang lebih dari 5MB
+
+## 4. Upload ke recipe yang bukan milik user (should fail - 403)
+## Login dengan user lain, coba upload ke recipe user pertama
+
+## 5. Delete image yang bukan milik user (should fail - 403)
+## Login dengan user lain, coba delete image user pertama
+
+# ============================================================================
+# VALIDASI
+# ============================================================================
+
+## File Type Validation:
+## - Allowed: .jpg, .jpeg, .png, .gif, .webp
+## - Not Allowed: .pdf, .doc, .txt, .mp4, dll
+
+## File Size Validation:
+## - Maximum: 5MB (5 * 1024 * 1024 bytes)
+## - Jika lebih, akan error: "File too large"
+
+## Ownership Validation:
+## - Hanya owner recipe yang bisa upload/delete image
+## - User lain akan dapat 403 Forbidden
+
+# ============================================================================
+# ACCESSING UPLOADED FILES
+# ============================================================================
+
+## Setelah upload, gambar bisa diakses via URL:
+## http://localhost:3000/uploads/recipes/{filename}
+##
+## Example:
+## http://localhost:3000/uploads/recipes/1234567890-abc123.jpg
+##
+## Bisa dibuka di browser atau digunakan di frontend:
+## <img src="http://localhost:3000/uploads/recipes/1234567890-abc123.jpg" />
+
+# ============================================================================
+# STEP-BY-STEP TESTING GUIDE
+# ============================================================================
+
+## 1. Pastikan server running (pnpm run start:dev)
+## 
+## 2. Login untuk mendapatkan token:
+##    - POST /auth/login
+##    - Copy accessToken
+##
+## 3. Get list recipes untuk mendapatkan recipeId:
+##    - GET /recipes
+##    - Copy ID dari recipe yang ingin di-upload gambar
+##
+## 4. Prepare image file:
+##    - Siapkan gambar (jpg/png/gif/webp)
+##    - Max size 5MB
+##    - Catat path file (contoh: C:/Users/Me/Pictures/food.jpg)
+##
+## 5. Upload image menggunakan Postman atau curl:
+##    - Method: POST
+##    - URL: http://localhost:3000/upload/recipes/{recipeId}/image
+##    - Headers: Authorization: Bearer {token}
+##    - Body: form-data dengan key "image" (File type)
+##
+## 6. Verify upload success:
+##    - Check response: ada imageUrl, filename
+##    - Akses URL di browser: http://localhost:3000/uploads/recipes/{filename}
+##    - Get recipe images: GET /upload/recipes/{recipeId}/images
+##
+## 7. Test delete image:
+##    - Copy imageId dari response upload
+##    - DELETE /upload/images/{imageId}
+##    - Verify: gambar hilang dari database dan disk
+
+# ============================================================================
+# TIPS
+# ============================================================================
+
+## 1. Gunakan POSTMAN untuk test upload - lebih mudah daripada curl
+## 2. Di Windows, gunakan path dengan forward slash: C:/path/to/file.jpg
+## 3. File akan disimpan di: backend/uploads/recipes/
+## 4. Filename auto-generated: {timestamp}-{random}.{extension}
+## 5. Pastikan recipe exists sebelum upload
+## 6. Pastikan user adalah owner recipe

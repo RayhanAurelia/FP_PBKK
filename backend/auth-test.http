@@ -1,0 +1,155 @@
+# ============================================================================
+# AUTHENTICATION TESTING
+# ============================================================================
+# File untuk test authentication endpoints menggunakan REST Client
+# Install extension: REST Client by Huachao Mao
+# ============================================================================
+
+@baseUrl = http://localhost:3000
+@contentType = application/json
+
+### ============================================================================
+### 1. REGISTER - Create new user
+### ============================================================================
+# POST /auth/register
+# Body: { email, password, name }
+# Response: { accessToken, refreshToken, user }
+
+POST {{baseUrl}}/auth/register HTTP/1.1
+Content-Type: {{contentType}}
+
+{
+  "email": "test@example.com",
+  "password": "password123",
+  "name": "Test User"
+}
+
+### ============================================================================
+### 2. LOGIN - Login with credentials
+### ============================================================================
+# POST /auth/login
+# Body: { email, password }
+# Response: { accessToken, refreshToken, user }
+
+POST {{baseUrl}}/auth/login HTTP/1.1
+Content-Type: {{contentType}}
+
+{
+  "email": "admin@recipehub.com",
+  "password": "password123"
+}
+
+### ============================================================================
+### 3. GET PROFILE - Get current user profile (Protected Route)
+### ============================================================================
+# GET /auth/profile
+# Headers: Authorization: Bearer <accessToken>
+# Response: user object
+
+# STEP 1: Login dulu dan copy accessToken dari response
+# STEP 2: Paste accessToken ke variable @accessToken dibawah
+# STEP 3: Run request ini
+
+@accessToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+GET {{baseUrl}}/auth/profile HTTP/1.1
+Authorization: Bearer {{accessToken}}
+
+### ============================================================================
+### 4. REFRESH TOKEN - Get new access token
+### ============================================================================
+# POST /auth/refresh
+# Body: { refreshToken }
+# Response: { accessToken, refreshToken }
+
+@refreshToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+POST {{baseUrl}}/auth/refresh HTTP/1.1
+Content-Type: {{contentType}}
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### ============================================================================
+### 5. LOGOUT - Logout user
+### ============================================================================
+# POST /auth/logout
+# Headers: Authorization: Bearer <accessToken>
+# Response: { message }
+
+POST {{baseUrl}}/auth/logout HTTP/1.1
+Authorization: Bearer {{accessToken}}
+
+### ============================================================================
+### TEST SCENARIOS
+### ============================================================================
+
+### Scenario 1: Register new user → Login → Get Profile → Logout
+# 1. Register new user (use unique email)
+# 2. Copy accessToken from response
+# 3. Get profile with accessToken
+# 4. Logout with accessToken
+
+### Scenario 2: Login existing user → Refresh token → Use new token
+# 1. Login with existing user (admin@recipehub.com)
+# 2. Copy accessToken and refreshToken
+# 3. Get profile with accessToken (should work)
+# 4. Refresh token with refreshToken
+# 5. Get profile with new accessToken (should work)
+
+### Scenario 3: Test expired token
+# 1. Login and get accessToken
+# 2. Wait for token to expire (1 hour by default)
+# 3. Try to access protected route (should get 401 Unauthorized)
+# 4. Use refresh token to get new accessToken
+
+### ============================================================================
+### ERROR TESTING
+### ============================================================================
+
+### Test 1: Register with duplicate email (should fail)
+POST {{baseUrl}}/auth/register HTTP/1.1
+Content-Type: {{contentType}}
+
+{
+  "email": "admin@recipehub.com",
+  "password": "password123",
+  "name": "Admin User"
+}
+
+### Test 2: Login with wrong password (should fail)
+POST {{baseUrl}}/auth/login HTTP/1.1
+Content-Type: {{contentType}}
+
+{
+  "email": "admin@recipehub.com",
+  "password": "wrongpassword"
+}
+
+### Test 3: Access protected route without token (should fail)
+GET {{baseUrl}}/auth/profile HTTP/1.1
+
+### Test 4: Access protected route with invalid token (should fail)
+GET {{baseUrl}}/auth/profile HTTP/1.1
+Authorization: Bearer invalid_token_here
+
+### Test 5: Register with invalid email (should fail)
+POST {{baseUrl}}/auth/register HTTP/1.1
+Content-Type: {{contentType}}
+
+{
+  "email": "not-an-email",
+  "password": "password123",
+  "name": "Test User"
+}
+
+### Test 6: Register with short password (should fail - min 8 chars)
+POST {{baseUrl}}/auth/register HTTP/1.1
+Content-Type: {{contentType}}
+
+{
+  "email": "test@example.com",
+  "password": "short",
+  "name": "Test User"
+}
